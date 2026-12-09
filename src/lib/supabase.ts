@@ -31,7 +31,7 @@ export async function ensureSupabaseClient(): Promise<SupabaseClient | null> {
 
   runtimeConfigPromise = (async () => {
     try {
-      const res = await fetch('/api/supabase/config');
+      const res = await fetch('/api/supabase/config', { cache: 'no-store' });
       if (!res.ok) return null;
       const data = (await res.json()) as { configured?: boolean; url?: string; publishableKey?: string };
       const url = data.url?.trim() || '';

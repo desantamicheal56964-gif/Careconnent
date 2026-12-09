@@ -62,6 +62,12 @@ export function SignInModal() {
     if (missingTables) setShowSqlHelp(true);
   }, [missingTables]);
 
+  useEffect(() => {
+    if (authModalOpen && !supabaseReady) {
+      void retrySupabaseConfig();
+    }
+  }, [authModalOpen, supabaseReady, retrySupabaseConfig]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);

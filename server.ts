@@ -63,6 +63,7 @@ function getSupabasePublicConfig() {
 }
 
 app.get('/api/supabase/config', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.json(getSupabasePublicConfig());
 });
 
@@ -153,6 +154,7 @@ async function probeSupabaseTable(
 }
 
 app.get('/api/supabase/diagnostics', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const checkedAt = new Date().toISOString();
   const { url, urlSource, publishableKey, keySource } = resolveSupabaseEnv();
 

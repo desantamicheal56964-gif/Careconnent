@@ -1,0 +1,246 @@
+You are an expert senior full-stack engineer, UI/UX designer and healthcare-product strategist. Build a complete, production-quality, demo-ready web application for a hackathon in the track "Healthcare and Human Welfare". Take your time, think through the architecture first, and then build every module listed below. The result must look stunning, feel like a real startup product, and work end-to-end with no broken buttons or empty screens.
+
+====================================================
+## 1. PRODUCT OVERVIEW
+====================================================
+
+Product name: "SwasthPune" (tagline: "One platform. Every hospital in Pune. The right care, right now.")
+
+SwasthPune is an all-in-one healthcare navigation platform for the city of Pune, Maharashtra, India. It helps any citizen, including people who are not tech-savvy, elderly, or non-English speakers, to:
+1. Describe symptoms to an AI health guide and get guidance on the right specialty and urgency.
+2. Discover and compare all major hospitals in Pune, with the best-matching hospital ranked first based on their needs and live location.
+3. See everything on an interactive map with their own location.
+4. Open a hospital, see its doctors with qualifications, and book an appointment in an available slot.
+5. Take a virtual tour of the hospital (interiors, waiting areas, seating and bed layout) before visiting.
+6. Understand WHY a hospital was recommended through a transparent, explainable Impact and Decision Dashboard.
+7. Use emergency mode, welfare-scheme eligibility, cost estimates, multilingual and voice support, and more.
+
+Core user story for the demo: "At 11 PM in Hadapsar, a mother has a child with high fever. She opens SwasthPune, speaks in Marathi, the AI flags urgency, the app shows the nearest open hospital with a pediatric ER, she books a slot, and she sees the route."
+
+====================================================
+## 2. TECH STACK (follow strictly)
+====================================================
+
+- React + TypeScript + Vite (AI Studio default), Tailwind CSS for styling.
+- Animations: Framer Motion (page transitions, card hover, number counters, staggered lists).
+- Routing: React Router (or a clean tab/section based single-page layout with smooth transitions).
+- Map: Leaflet + react-leaflet with OpenStreetMap tiles (no API key). Use custom SVG/DivIcon markers. Optionally use a dark CARTO tile layer in dark mode.
+- Charts: Recharts (radar chart, bar chart, donut, line chart, gauge-like progress).
+- Virtual tour: build an interactive 3D virtual hospital using Three.js (@react-three/fiber and @react-three/drei) with procedurally generated rooms (reception, OPD waiting area with seating, corridor, ward with beds, ICU, pharmacy) so it does NOT depend on external image files. Include orbit/drag controls, first-person-style "walk" hotspots between rooms, and clickable info hotspots. Also include a 360-degree panorama viewer mode (Pannellum or a Three.js sphere) that falls back gracefully to procedural gradient panoramas if no images are provided.
+- AI agent: Google Gemini API via the @google/genai SDK, using the API key from the environment (process.env.GEMINI_API_KEY in AI Studio). Use model gemini-2.5-flash (or the latest flash model available) with structured JSON output (responseMimeType: "application/json" with a responseSchema). Never hardcode keys. If the API call fails or no key exists, fall back to a built-in rule-based symptom triage engine so the demo NEVER breaks.
+- State: React Context or Zustand. Persist user preferences, bookings and records in localStorage (wrapped in try/catch).
+- i18n: simple dictionary-based translation for English, Hindi (हिन्दी) and Marathi (मराठी). A language switcher in the navbar changes ALL UI text. The AI agent must reply in the selected language.
+- Voice: Web Speech API (SpeechRecognition) for voice symptom input (language codes en-IN, hi-IN, mr-IN) and SpeechSynthesis to read the AI advice aloud. Show a graceful message if the browser does not support it.
+- Geolocation: navigator.geolocation. If denied or unavailable, default to Pune city centre (18.5204, 73.8567) and show a friendly "Set location manually" option with a draggable pin and an area dropdown (Hadapsar, Kothrud, Baner, Wakad, Pimpri-Chinchwad, Kharadi, Shivajinagar, Katraj, Viman Nagar, Hinjewadi, etc.).
+- Distance: Haversine formula. Estimated travel time: distance / assumed average city speed (e.g., 22 km/h normal, adjustable "traffic" factor by time of day). Optionally draw a route polyline between the user and the selected hospital (straight or OSRM public demo API with graceful fallback).
+
+====================================================
+## 3. DESIGN SYSTEM AND UX (make it look outstanding)
+====================================================
+
+Overall vibe: modern, trustworthy, calm, premium healthtech. Think Apple Health meets Google Maps meets a Stripe-quality landing page.
+
+- Color palette: primary teal/emerald (#0EA5A4 to #10B981 gradient), deep navy (#0B1F3A) for text and dark surfaces, soft off-white (#F6FAFB) background, accent coral/red (#EF4444) ONLY for emergency, amber (#F59E0B) for warnings, soft blue (#3B82F6) for info.
+- Typography: "Inter" or "Plus Jakarta Sans" for UI, with larger, friendly headings. Ensure Devanagari renders well (use "Noto Sans Devanagari" for Hindi and Marathi).
+- Style: glassmorphism cards (backdrop blur, subtle borders), soft shadows, rounded-2xl corners, gradient hero, smooth micro-interactions, skeleton loaders, and animated counters.
+- Fully responsive (mobile-first). The map and the list must work on phones (bottom-sheet style list over the map on mobile).
+- Dark mode toggle plus a high-contrast mode plus a large-text mode (accessibility panel in the navbar).
+- Sticky top navbar: Logo, Home, Find Hospitals, AI Health Guide, Map, Dashboard, Records, Donors, Language switcher, Accessibility, Theme toggle, and a persistent red "EMERGENCY" button.
+- Floating AI chat button (bottom-right) available on every page.
+- Toast notifications for bookings and actions. Empty states and error states should be friendly and illustrated with simple SVG icons (use lucide-react icons).
+- Landing page hero: animated gradient background, headline "Right hospital. Right doctor. Right now.", a prominent location chip ("Detected: Hadapsar, Pune"), and 3 big action cards: "Describe symptoms", "Find best hospital", "Emergency help". Below it show a live stats strip (hospitals covered, doctors, beds available, average wait time) using animated counters, a "How it works" 4-step section, a "Why SwasthPune" section, and a trust/disclaimer footer.
+
+====================================================
+## 4. DATA LAYER (build a rich mock dataset)
+====================================================
+
+Create /src/data/hospitals.ts with AT LEAST 20 real, well-known Pune hospitals with realistic details. Use approximate real coordinates and area names (add a code comment that coordinates are approximate). Suggested list (add more if you can):
+
+Ruby Hall Clinic (Sassoon Road), Jehangir Hospital (Sassoon Road), Sassoon General Hospital (Government), Sahyadri Super Speciality Hospital (Deccan / Nagar Road / Hadapsar branches as separate entries if desired), Deenanath Mangeshkar Hospital (Erandwane), KEM Hospital (Rasta Peth), Poona Hospital and Research Centre (Sadashiv Peth), Sancheti Hospital (Shivajinagar, orthopedics), Manipal Hospital (Baner), Jupiter Hospital (Baner), Aditya Birla Memorial Hospital (Chinchwad), Dr. D.Y. Patil Hospital (Pimpri), YCM Hospital (Pimpri, Government), Noble Hospital (Hadapsar), Inamdar Hospital (Fatima Nagar), Columbia Asia Hospital (Kharadi), Bharati Hospital (Dhankawadi), Aundh District Hospital (Government), Naidu Hospital (Government), Lokmanya Hospital, Apollo Spectra, Surya Mother and Child Care (pediatrics and maternity).
+
+Each hospital object must contain:
+- id, name, area, full address, lat, lng, phone, emergency phone, website placeholder
+- type: "Government" | "Private" | "Trust/Charitable"
+- specialties: string[] (Cardiology, Neurology, Orthopedics, Pediatrics, Gynecology and Maternity, Oncology, Nephrology, Gastroenterology, Pulmonology, ENT, Ophthalmology, Dermatology, Psychiatry, General Medicine, Emergency and Trauma, Dental, Urology, Endocrinology, etc.)
+- emergencyAvailable (24x7 boolean), traumaLevel, ambulanceAvailable, ICU beds total and available, general beds total and available, oxygen beds, ventilators, NICU/PICU flag
+- rating (1 to 5), reviewCount, averageOpdWaitMinutes, consultationFeeRange (min and max in INR), estimatedCostLevel (1 to 5)
+- accreditation: NABH / NABL / JCI flags
+- acceptedSchemes: ["Ayushman Bharat PM-JAY", "MJPJAY (Mahatma Jyotiba Phule Jan Arogya Yojana)", "CGHS", "ESIS", "Private insurance cashless"]
+- facilities: pharmacy 24x7, pathology lab, radiology (MRI/CT), blood bank, wheelchair access, ramps, lifts, parking, cafeteria, prayer room, child play area, etc.
+- accessibility info (wheelchair ramp, accessible washrooms, braille signage, sign-language support)
+- languagesSpoken: ["English", "Hindi", "Marathi"]
+- openingHours (OPD hours) and a computed isOpenNow
+- images: use generated gradient placeholders or Unsplash-free placeholders; do not rely on any single external image
+- virtualTourConfig: which rooms exist, bed counts per ward, seating rows and columns per waiting hall
+
+Create /src/data/doctors.ts with 4 to 8 doctors per hospital (generate programmatically with realistic, clearly FICTIONAL names so no real doctor is misrepresented). Each doctor: id, hospitalId, name, photo (initials avatar with gradient), specialty, sub-specialty, qualifications (e.g., "MBBS, MD (Medicine), DM (Cardiology)"), university/college, yearsOfExperience, languages, consultationFee, rating, patientsTreated, about text, verified badge with a clearly demo registration number (e.g., "MMC Reg. No. DEMO-12345", with a tooltip: "Demo data - real system would verify with the Maharashtra Medical Council"), available days, slot duration, and an availability schedule that generates time slots for the next 7 days. Some slots must be pre-marked as booked so the UI shows booked, available and selected states.
+
+Add a clear, visible but unobtrusive "Demo data" info badge/tooltip explaining that bed counts, wait times, slots and doctor profiles are simulated and show how a real integration would work (hospital HMIS/FHIR APIs, ABDM, etc.).
+
+Simulate live data: bed availability and wait times should fluctuate slightly every 10 to 15 seconds with smooth animation so the dashboard feels alive. Include a "Live" pulsing indicator.
+
+====================================================
+## 5. MODULE-BY-MODULE REQUIREMENTS
+====================================================
+
+### 5.1 Smart Hospital Finder (the main feature)
+- Left/top filter panel: specialty (searchable multi-select), need type (Emergency / Planned OPD / Surgery / Maternity / Diagnostics / Checkup), hospital type (Govt/Private/Trust), budget slider (INR), max distance slider (km), minimum rating, open now toggle, ICU needed toggle, accepted scheme/insurance dropdown, accessibility needs (wheelchair, etc.), language support.
+- Search bar with auto-suggest for hospital name, area, specialty or doctor name.
+- A "Use my location" button that requests geolocation, shows a loading state, then re-sorts everything by distance and score.
+- Results: a ranked list of hospital cards. Each card shows: rank badge (#1 "Best match" with a glowing highlight), name, area, distance and ETA, rating, open/closed status, emergency 24x7 badge, specialties chips, bed availability mini-bars, wait time, fee range, scheme badges, a Match Score ring (0-100), 2-3 plain-language reasons ("Why this?" e.g., "Closest cardiology ER, 6 ICU beds free, 12 min wait"), and buttons: View details, Book appointment, Directions, Compare (add up to 3 hospitals to a compare drawer).
+- List/Grid toggle and a sort dropdown (Best match, Nearest, Top rated, Lowest wait, Lowest cost, Most beds).
+- Compare drawer: side-by-side table of up to 3 hospitals with highlighted best values.
+- A full browsable "All Pune Hospitals" list (A to Z, searchable, filterable by area) is accessible so users can pick manually as well.
+
+### 5.2 Explainable Ranking Engine (core algorithm, put it in /src/lib/ranking.ts)
+Compute a Match Score (0-100) per hospital using normalized weighted criteria:
+- distance/travel time, specialty match, emergency readiness (ER open, ICU beds, ventilators), rating and accreditation, OPD wait time, cost fit versus budget, bed availability, scheme/insurance acceptance, accessibility fit.
+- Default weights per need type (for Emergency: distance 30, emergency readiness 30, bed availability 20, specialty 15, rating 5. For Planned OPD: specialty 25, rating 20, cost 20, wait 15, distance 15, others 5).
+- Users can edit weights using sliders in the dashboard; ranking re-computes instantly with animated re-ordering of cards (Framer Motion layout animations).
+- Return per-criterion contribution so the UI can explain it. Add unit-test-like sanity checks or comments.
+- Hard filters (e.g., "ICU required" or "scheme not accepted") exclude or heavily penalize hospitals, and the UI explains why a hospital was excluded.
+
+### 5.3 AI Health Guide (symptom agent)
+- A dedicated page and a floating chat widget. Chat UI with message bubbles, typing indicator, suggested symptom chips (Fever, Chest pain, Headache, Cough, Stomach pain, Child fever, Pregnancy concern, Back pain, Skin rash, Anxiety, etc.), voice input button (mic) and a "Read aloud" button.
+- Collect structured context through friendly follow-up questions: age group, gender (optional), duration, severity (1-10 slider), existing conditions, pregnancy, medications/allergies (optional).
+- Support image-free text and voice in English/Hindi/Marathi. The AI must reply in the same language as the selected UI language.
+- Call Gemini with a strong system prompt (see section 8) and enforce a JSON response schema containing: summary, possibleSpecialties (ranked with confidence 0-1 and a short reason), urgencyLevel ("emergency" | "urgent" | "soon" | "routine" | "self-care"), redFlags, selfCareTips, whenToSeeDoctor, recommendedTests (generic, non-prescriptive), followUpQuestions, and a disclaimer.
+- Under the AI response, render a visual Urgency Meter (color gauge), the recommended specialty chips, and a big primary button "Find best hospitals for this" that pre-fills the Hospital Finder with the detected specialty, need type and urgency. If urgency is "emergency", show a pulsing red banner immediately, with "Call 108 / 112" buttons and an "Open Emergency Mode" button.
+- Safety rules: never claim a diagnosis; never prescribe specific drugs or dosages; always include the disclaimer; escalate red-flag symptoms (chest pain with sweating, stroke signs FAST, severe bleeding, difficulty breathing, seizure, loss of consciousness, suicidal thoughts, severe allergic reaction, poisoning, high fever in infants under 3 months, pregnancy bleeding) to Emergency. For mental-health crisis, show supportive language and helplines (Tele-MANAS 14416 / 1800-891-4416 in India).
+- Offline/error fallback: a rule-based triage dictionary mapping keywords (English, Hindi, Marathi) to specialties and urgency so the demo always works.
+- Save a "Symptom history" timeline in localStorage (user can clear it).
+
+### 5.4 Interactive Map
+- Full-screen capable Leaflet map centered on the user. Show: user's location as a pulsing blue dot with an accuracy circle; every hospital as a custom marker colored by type (Government, Private, Trust) with the top-ranked hospital highlighted with a bigger glowing marker; emergency-capable hospitals have a small red cross badge.
+- Marker clustering when zoomed out (leaflet.markercluster or a simple custom approach).
+- Clicking a marker opens a rich popup/side card: name, rating, distance, ETA, open status, beds available, "Book" and "Directions" buttons. Hovering a list card highlights the marker, and clicking a marker scrolls to its card (two-way sync).
+- Map controls: filter chips overlay (Emergency only, Government only, Specialty), "Locate me", layer toggle (Standard / Dark / Satellite-like if available), radius circle selector (2 km, 5 km, 10 km), and a toggle for a heatmap layer of "hospital density" or "bed availability".
+- Draw route and show ETA between the user and the selected hospital. Also provide an "Open in Google Maps" deep link.
+
+### 5.5 Hospital Detail Page
+Tabs: Overview, Doctors, Facilities, Virtual Tour, Reviews/Insights, Costs and Schemes.
+- Hero banner with name, badges (NABH, 24x7 ER, Govt/Private), rating, distance, live bed indicators, and quick actions (Call, Directions, Book, Share, Save).
+- Overview: about, specialties grid, timings, accessibility info, nearby facilities, mini map.
+- Doctors tab: grid of doctor cards with avatar, name, qualification, specialty, experience, rating, fee, languages, verified badge, next available slot, "Book appointment" button. Filters: specialty, gender, language, availability (today/tomorrow), fee, and sort.
+- Doctor profile modal/drawer: full qualifications and education timeline, experience, about, areas of expertise, patient reviews, and the booking widget.
+- Costs and Schemes tab: estimated cost ranges for common procedures (consultation, MRI, angioplasty, delivery, knee replacement, etc.) with Low/Typical/High ranges and a transparent note "estimates only".
+
+### 5.6 Appointment Booking System
+- Step flow: Select doctor, Select date (7-day horizontal date picker), Select slot (grouped Morning / Afternoon / Evening; states: available, booked, selected, past), Patient details (name, age, phone, reason for visit, optional attach record from vault, "Book for someone else" option), Confirm.
+- Prevent double-booking of the same slot (persist in localStorage and update the UI instantly). Validate the form fields (Indian mobile number format).
+- Confirmation screen with an animated success checkmark, booking ID, QR code (use a lightweight QR library or an SVG generator) for check-in, "Add to calendar" (.ics download), "Share via WhatsApp" link, directions button, and a note on what to bring.
+- "My Appointments" page: upcoming and past, with reschedule and cancel (with a confirm dialog), plus a simulated Live Queue Tracker ("You are 4th in line - about 25 min", progress bar that counts down).
+- Simulate reminder notifications (in-app toast and a notification center bell icon).
+- Teleconsultation option toggle (mock video-call screen) for eligible doctors.
+
+### 5.7 Virtual Hospital Tour (wow feature)
+- Inside the hospital detail page and also reachable from the hospital card.
+- Procedural 3D scene using react-three-fiber: modern hospital interiors with floor, walls, ceiling lights, glass reception desk, signage, plants, and a color theme matching the hospital type.
+- Rooms/zones selectable from a bottom navigator: Reception and Lobby, OPD Waiting Hall, Consultation Room, Emergency Room, General Ward, ICU, Pharmacy, Diagnostics (MRI/CT), Cafeteria.
+- Drag to look around, scroll to zoom, click hotspots (glowing dots) to move between rooms and to show info popups (e.g., "ICU: 12 beds, 24x7 monitoring, visiting hours 5-6 PM").
+- WAITING HALL SEATING SYSTEM: show an interactive seat map (both in 3D and as a clean 2D top-down SVG toggle) with seats in rows and columns; colors: available (green), occupied (grey), reserved for senior citizens/pregnant/disabled (blue), selected (teal). A user can reserve a "comfort seat" or a wheelchair spot for their appointment time, and the seat map updates and is shown on the booking confirmation.
+- WARD AND ICU BED LAYOUT: a top-down bed map with color-coded beds (available, occupied, cleaning, reserved) tied to the same live bed numbers as the dashboard (keep numbers consistent).
+- A "Guided tour" auto-play mode with narration captions (and optional speech synthesis) that walks through key zones in 30-45 seconds.
+- A "Find my way" mini feature: choose a destination (e.g., Radiology) and highlight the path on a simple 2D floor plan with step-by-step directions from the entrance. Include a floor selector (Ground, 1st, 2nd).
+- Performance: lazy-load the 3D canvas, show a loading skeleton, and provide a fallback 2D view when WebGL is not available.
+
+### 5.8 Impact and Decision Dashboard (judges' favorite, make it spectacular)
+Two parts:
+
+A) "Why this hospital?" (decision dashboard for the user)
+- Hero card for the recommended hospital with Match Score gauge, and an animated waterfall/bar chart of how each criterion contributed.
+- Radar chart comparing the top 3 hospitals across: distance, specialty match, emergency readiness, rating, wait time, cost, beds, accessibility.
+- Weight sliders ("What matters most to you?") that re-rank hospitals live, with a "reset to defaults" button and presets (Emergency, Lowest cost, Shortest wait, Best quality, Senior-friendly).
+- Comparison table with best-in-column highlighting, and a plain-English AI-generated summary sentence ("Ruby Hall is recommended because it is 3.2 km away, has a cardiac ER with 6 free ICU beds, and a 12 minute wait. Next best is...") generated via Gemini with a rule-based fallback.
+- "Time-to-care" estimator: travel time + expected wait + consult time = total time to see a doctor, as a stacked horizontal bar per hospital.
+- Estimated out-of-pocket cost versus scheme coverage visualization.
+
+B) "City Impact" (the human-welfare story)
+- Pune-wide analytics with simulated data: hospital load heat map by area, total beds free right now, ER wait distribution, top searched specialties, appointment volume trend (line chart), average time saved per patient, estimated lives/hours saved, % of users guided to government/subsidized care, language usage split (English/Hindi/Marathi), and a "public health pulse" panel with an anonymized symptom-trend heatmap of Pune (e.g., rise in fever/dengue-like queries in specific areas) with an outbreak alert banner (simulated, labelled as such).
+- Animated KPI cards with sparklines and trend arrows. Include a "Healthcare equity" meter showing how many users were matched with affordable or scheme-eligible care.
+- Clear "Simulated data for demo" label.
+
+### 5.9 Emergency Mode
+- A persistent red "EMERGENCY" button opens a full-screen high-contrast mode with large type: (1) one-tap Call 108 (ambulance) and 112 buttons, (2) the 3 nearest hospitals with 24x7 ER and available ICU/trauma, with distance, ETA and a direct "Navigate" button, (3) quick first-aid cards (CPR steps, choking, bleeding control, burns, stroke FAST, seizure) with clear icons and "Read aloud", (4) "Share my live location" button using navigator.share or a copyable maps link, (5) emergency contacts saved by the user (stored locally) with a "Notify" button that composes an SMS/WhatsApp link with the location, (6) blood group and allergy info card ("Medical ID") that the user can fill in.
+- Works even with a poor network (cache static content, graceful errors).
+
+### 5.10 Welfare and Affordability Center
+- Government scheme eligibility checker: a short form (state, annual family income, ration card type, family size, senior citizen, BPL) leading to an indicative eligibility result for Ayushman Bharat PM-JAY and MJPJAY (Maharashtra), plus CGHS/ESIS pointers; list which Pune hospitals accept each scheme, with a note "indicative only - verify at the hospital help desk".
+- Cost estimator: choose a procedure and get low/typical/high cost per hospital type, with out-of-pocket versus scheme-covered estimate.
+- Free and low-cost care finder: filter Government and Charitable hospitals, free camps (mock list), and Jan Aushadhi store pointers (mock).
+
+### 5.11 Health Records Vault
+- Upload prescriptions and reports (images/PDF) stored client-side only (localStorage/IndexedDB), with a clear consent notice. Show a file list with tags (Prescription, Lab report, Scan, Discharge summary) and dates.
+- "AI summarize" button: send the (user-approved) text/image to Gemini to produce a plain-language summary and a list of key values flagged high/low, with an explicit non-diagnostic disclaimer. If the API is unavailable, show a graceful message.
+- "Share with doctor" toggle when booking an appointment. A "Delete all my data" button.
+- Medical ID card (blood group, allergies, conditions, emergency contacts) displayed as a beautiful card and available inside Emergency Mode.
+
+### 5.12 Blood and Donor Network
+- Blood bank availability per hospital (A+, A-, B+, B-, AB+, AB-, O+, O- with colored bars), and a "Request blood" flow that notifies simulated nearby donors.
+- Donor registration form (name, blood group, area, availability) saved locally and shown on a donor list/map with privacy-safe display (first name + area only).
+- Organ donation pledge info card with a link placeholder.
+
+### 5.13 Extra "wow" features (include as many as time permits, in this priority order)
+1. Multilingual UI plus voice input and read-aloud (already above, make sure it works well).
+2. Medicine and reminder helper: simple medication reminder list with browser notifications (permission-based).
+3. Health tips and daily wellness card on the home page (rotates), BMI calculator, and a simple "Health score" self-check.
+4. Women and child health corner: vaccination schedule tracker for children (India UIP schedule overview), pregnancy care checklist.
+5. Mental wellness corner: breathing exercise animation, mood check-in, helpline numbers.
+6. Senior citizen mode: simplified UI, larger buttons, fewer steps, voice-first.
+7. Gamified "Healthy Pune" badge system (book a checkup, update Medical ID, register as a donor) with confetti.
+8. QR-based hospital check-in and a printable summary of the booking.
+9. Shareable "Care Plan" summary after an AI consultation (downloadable PDF or print-friendly page).
+10. Feedback/rating after a visit, feeding the hospital's rating (local simulation).
+
+====================================================
+## 6. ARCHITECTURE AND CODE QUALITY
+====================================================
+
+- Clean folder structure: /components (ui, layout, hospital, map, chat, tour, dashboard), /pages, /data, /lib (ranking, geo, triage, i18n, storage, gemini), /hooks, /context, /types.
+- Strong TypeScript types for Hospital, Doctor, Slot, Appointment, TriageResult, UserProfile, Weights.
+- Reusable UI primitives (Button, Card, Badge, Modal, Drawer, Tabs, Tooltip, Skeleton, Toast, Slider, Stepper).
+- All Gemini logic isolated in /lib/gemini.ts with try/catch, a timeout (e.g., 15 s), JSON parsing safety, and the fallback triage engine.
+- No localStorage crashes: wrap all storage access in try/catch and handle empty state.
+- Add loading, error and empty states everywhere. No console errors. No placeholder "Lorem ipsum" text anywhere.
+- Accessibility: semantic HTML, aria labels, keyboard navigation, focus rings, color-contrast-safe, alt text, and reduced-motion support.
+- Performance: lazy-load heavy modules (3D tour, charts, map), memoize ranking computations.
+- Include a README section inside the app (an "About / How it works / Architecture" modal) describing the system design, the AI safety approach, the ranking algorithm, data sources (simulated) and the roadmap for real integrations (ABDM / ABHA health ID, hospital HMIS via FHIR APIs, Ayushman Bharat HEM, 108 ambulance API, live bed data from the Pune Municipal Corporation, WhatsApp Business API for reminders).
+
+====================================================
+## 7. DEMO MODE (important for the hackathon presentation)
+====================================================
+
+- Add a "Guided Demo" button on the home page that runs a scripted walkthrough: sets the location to Hadapsar, auto-types "My 5 year old has high fever since last night" (also available in Marathi), shows the AI triage result with urgency, jumps to hospital ranking, opens the top hospital, picks a doctor and slot, shows booking confirmation, opens the virtual tour seat selection, and ends on the Impact Dashboard. Use spotlight/tooltips with a "Next" button so presenters can control the pace. Total demo time under 3 minutes.
+- Add a hidden presenter control (keyboard shortcut Shift+D) to toggle "simulate surge" (hospital load increases, ranking changes live) so judges can see the dashboard react.
+- Add a "Reset demo data" button.
+
+====================================================
+## 8. AI SYSTEM PROMPT TO USE INSIDE THE APP (for Gemini)
+====================================================
+
+Use this as the system instruction for the symptom agent (adapt wording, keep the intent):
+
+"You are SwasthPune AI, a compassionate, careful health-navigation assistant for people in Pune, India. You help users understand which type of medical specialist or facility they should consider and how urgent their situation might be. You are NOT a doctor, you do NOT diagnose, you do NOT prescribe medicines or dosages. Always respond in the user's selected language (English, Hindi or Marathi) using simple, kind, non-alarming language suitable for a person with no medical background. Ask at most 3 brief follow-up questions if essential information is missing, but if there are any red-flag symptoms, immediately set urgencyLevel to 'emergency' without waiting. Red flags include: chest pain or pressure, trouble breathing, signs of stroke (face drooping, arm weakness, speech difficulty), severe bleeding, loss of consciousness, seizures, severe allergic reaction, poisoning or overdose, suicidal thoughts, high fever in a baby younger than 3 months, severe abdominal pain with rigidity, pregnancy with bleeding or severe pain, head injury with vomiting or drowsiness. Return ONLY valid JSON matching the provided schema. Provide ranked possibleSpecialties from this fixed list: [Emergency and Trauma, General Medicine, Cardiology, Neurology, Orthopedics, Pediatrics, Gynecology and Maternity, Gastroenterology, Pulmonology, ENT, Ophthalmology, Dermatology, Psychiatry, Urology, Nephrology, Endocrinology, Oncology, Dental]. Include selfCareTips only for mild situations and only safe general advice (rest, hydration, when to monitor). Always include a short disclaimer that this is guidance, not a medical diagnosis, and that in an emergency they must call 108 or 112."
+
+JSON schema fields: summary (string), urgencyLevel (enum), urgencyScore (0-100), possibleSpecialties (array of {name, confidence, reason}), redFlags (string[]), selfCareTips (string[]), whenToSeeDoctor (string), suggestedNeedType (enum Emergency/Planned OPD/Surgery/Maternity/Diagnostics/Checkup), recommendedTests (string[]), followUpQuestions (string[]), disclaimer (string).
+
+====================================================
+## 9. VISUAL POLISH CHECKLIST (apply everywhere)
+====================================================
+
+- Smooth page transitions and staggered list animations; hover lifts on cards; animated gradient borders on the "Best match" card; pulsing live indicators; number count-up animations; skeleton loaders during "loading" simulations.
+- Consistent iconography (lucide-react) and a cohesive illustration style using inline SVGs.
+- Beautiful empty states, a custom 404 page, and a delightful loading screen with a heartbeat (ECG line) animation at app start.
+- Sound-free by default (no autoplay audio).
+- Ensure text never overflows, cards align on a grid, and spacing is consistent (8px scale).
+
+====================================================
+## 10. DELIVERABLE RULES
+====================================================
+
+- Deliver the complete working app, not a skeleton. Every navbar item, button and card action must do something meaningful.
+- If time or token limits force trade-offs, prioritize in this order: (1) Hospital data + ranking engine + finder, (2) Map with user location, (3) AI Health Guide with fallback, (4) Hospital detail + doctors + booking, (5) Impact/Decision dashboard, (6) Emergency mode, (7) Virtual tour with seating and beds, (8) Multilingual/voice, (9) Welfare center, records vault, donors, (10) extras and guided demo. Build the first 6 fully and polished before adding the rest.
+- Clearly label simulated data and keep the medical disclaimer visible in the footer and in the AI chat.
+- At the end, briefly list what was built, any assumptions made, and the steps to run it.
+
+Now start by planning the architecture and file structure, then build the application step by step, and make it look and feel outstanding.

@@ -1,0 +1,11 @@
+{
+  "name": "Remix SwasthPune",
+  "description": "One platform. Every hospital in Pune. The right care, right now. AI-guided triage, live Pune hospital finder, interactive map, doctor booking, 2D/3D virtual tour, and explainable care dashboard.",
+  "requestFramePermissions": [
+    "geolocation",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

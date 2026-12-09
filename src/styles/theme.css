@@ -1,0 +1,101 @@
+:root {
+  /* Background (very light sky blue) */
+  --bg-page: #E0F2FE;
+  --bg-page-alt: #CEEBFB;
+  --bg-surface: #FFFFFF;
+  --bg-surface-soft: #F0F9FF;
+  --border-soft: #93D5FB;
+
+  /* Navigation (dark navy) */
+  --nav-bg: #0B1F3A;
+  --nav-bg-hover: #12305A;
+  --nav-text: #E6F0FA;
+  --nav-text-muted: #9FB6D1;
+  --nav-border: #1C3A63;
+
+  /* Emergency (red) */
+  --emergency: #DC2626;
+  --emergency-dark: #B91C1C;
+  --emergency-light: #FEE2E2;
+  --emergency-border: #FCA5A5;
+
+  /* Hospitality / care (green) */
+  --care: #15803D;
+  --care-bright: #22C55E;
+  --care-dark: #166534;
+  --care-light: #DCFCE7;
+  --care-border: #86EFAC;
+
+  /* Supporting */
+  --info: #0284C7;
+  --info-light: #E0F2FE;
+  --warning: #D97706;
+  --warning-light: #FEF3C7;
+  --urgent-orange: #EA580C;
+  --slate-muted: #94A3B8;
+
+  /* Text */
+  --text-strong: #0B1F3A;
+  --text-body: #1E3A5F;
+  --text-muted: #5B7A99;
+  --text-on-dark: #FFFFFF;
+
+  /* Shadows & Scrims */
+  --shadow-card: 0 4px 20px rgba(2, 132, 199, 0.08);
+  --shadow-best: 0 8px 28px rgba(21, 128, 61, 0.14);
+  --backdrop-scrim: rgba(11, 31, 58, 0.45);
+}
+
+.dark {
+  --bg-page: #07152B;
+  --bg-page-alt: #0B1F3A;
+  --bg-surface: #0F2A4A;
+  --bg-surface-soft: #12305A;
+  --border-soft: #1C3A63;
+
+  --text-strong: #F0F9FF;
+  --text-body: #CFE3F7;
+  --text-muted: #9FB6D1;
+
+  --care-light: rgba(21, 128, 61, 0.22);
+  --care-border: #15803D;
+  --emergency-light: rgba(220, 38, 38, 0.22);
+  --emergency-border: #DC2626;
+  --info-light: rgba(2, 132, 199, 0.22);
+  --warning-light: rgba(217, 119, 6, 0.22);
+
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.35);
+  --shadow-best: 0 8px 28px rgba(34, 197, 94, 0.22);
+  --backdrop-scrim: rgba(7, 21, 43, 0.72);
+}
+
+.high-contrast {
+  --bg-page: #FFFFFF;
+  --bg-page-alt: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-soft: #F5FBFF;
+  --border-soft: #0B1F3A;
+
+  --text-strong: #000000;
+  --text-body: #0B1F3A;
+  --text-muted: #1E3A5F;
+
+  --emergency: #B91C1C;
+  --care: #166534;
+}
+
+.high-contrast.dark {
+  --bg-page: #000000;
+  --bg-page-alt: #07152B;
+  --bg-surface: #0B1F3A;
+  --bg-surface-soft: #12305A;
+  --border-soft: #E0F2FE;
+
+  --text-strong: #FFFFFF;
+  --text-body: #F0F9FF;
+  --text-muted: #E6F0FA;
+}
+
+.large-text {
+  font-size: 118%;
+}

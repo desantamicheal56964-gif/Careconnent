@@ -6,8 +6,8 @@ import {
   Contrast,
   Database,
   HelpCircle,
-  LogIn,
   Menu,
+  MessageCircle,
   MessageSquare,
   Moon,
   PhoneCall,
@@ -62,10 +62,8 @@ export function Navbar() {
   } = useApp();
 
   const {
-    user,
-    profile,
     supabaseReady,
-    openAuthModal,
+    openInquiryModal,
   } = useAuth();
 
   const {
@@ -463,22 +461,12 @@ export function Navbar() {
 
             <button
               type="button"
-              onClick={() => openAuthModal('sign_in')}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-nav-hover hover:border-care-bright border border-nav-border text-nav-text text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={openInquiryModal}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-care hover:bg-care-dark border border-care-bright/40 text-on-dark text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {user ? (
-                <>
-                  <UserCheck className="w-3.5 h-3.5 text-care-bright" />
-                  <span className="max-w-[110px] truncate">
-                    {profile?.full_name || (user.user_metadata?.full_name as string) || user.email?.split('@')[0]}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <LogIn className="w-3.5 h-3.5 text-care-bright" />
-                  <span>Sign In</span>
-                </>
-              )}
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">WhatsApp Inquiry</span>
+              <span className="sm:hidden">Inquiry</span>
             </button>
 
             <button

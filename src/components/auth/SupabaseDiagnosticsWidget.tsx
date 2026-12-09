@@ -77,7 +77,7 @@ export function SupabaseDiagnosticsPanel({
   error: string | null;
   onRunCheck: () => void;
 }) {
-  const { openAuthModal, retrySupabaseConfig } = useAuth();
+  const { openInquiryModal, retrySupabaseConfig } = useAuth();
   const [copiedSql, setCopiedSql] = useState(false);
 
   const handleCopySql = async () => {
@@ -275,8 +275,8 @@ export function SupabaseDiagnosticsPanel({
 
       {report?.overallStatus === 'connected' && (
         <div className="flex justify-end">
-          <Button size="sm" variant="care" onClick={() => openAuthModal('sign_in')}>
-            Open Sign In &amp; Account Storage
+          <Button size="sm" variant="care" onClick={openInquiryModal}>
+            Open WhatsApp Inquiry
           </Button>
         </div>
       )}

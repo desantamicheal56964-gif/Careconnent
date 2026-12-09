@@ -15,7 +15,7 @@ import { AiHealthGuide } from './components/chat/AiHealthGuide';
 import { GuidedDemoOverlay } from './components/demo/GuidedDemoOverlay';
 import { SplitScreenDemo } from './components/ops/SplitScreenDemo';
 import { Phase2DemoWalkthrough } from './components/ops/Phase2DemoWalkthrough';
-import { SignInModal } from './components/auth/SignInModal';
+import { WhatsAppInquiryModal } from './components/inquiry/WhatsAppInquiryModal';
 
 import { HomePage } from './pages/HomePage';
 import { FinderPage } from './pages/FinderPage';
@@ -91,7 +91,7 @@ function SwasthPuneShell() {
       <FloatingChatButton />
       <GuidedDemoOverlay />
       <Phase2DemoWalkthrough />
-      <SignInModal />
+      <WhatsAppInquiryModal />
       <ToastContainer />
       <HospitalTourModal />
 

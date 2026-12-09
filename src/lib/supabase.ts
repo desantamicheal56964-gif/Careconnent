@@ -378,3 +378,74 @@ export async function fetchRecentSignInRecords(userId: string): Promise<Supabase
   if (error || !data) return [];
   return data as SupabaseSignInRecord[];
 }
+
+export type SupabaseDiagnosticOverallStatus =
+  | 'connected'
+  | 'missing_env'
+  | 'invalid_url'
+  | 'invalid_key'
+  | 'missing_tables'
+  | 'unreachable';
+
+export interface SupabaseDiagnosticsReport {
+  checkedAt: string;
+  overallStatus: SupabaseDiagnosticOverallStatus;
+  env: {
+    urlConfigured: boolean;
+    keyConfigured: boolean;
+    urlSource: string | null;
+    keySource: string | null;
+    urlHost: string | null;
+    keyFormat: 'publishable' | 'jwt-anon' | 'unknown' | 'missing';
+  };
+  auth: {
+    status: 'ok' | 'invalid_key' | 'error' | 'skipped';
+    httpStatus?: number;
+    latencyMs?: number;
+    message: string;
+  };
+  database: {
+    status: 'ready' | 'missing_tables' | 'invalid_key' | 'error' | 'skipped';
+    latencyMs?: number;
+    tables: {
+      user_profiles: 'ready' | 'missing' | 'invalid_key' | 'error' | 'skipped';
+      sign_in_records: 'ready' | 'missing' | 'invalid_key' | 'error' | 'skipped';
+    };
+    message: string;
+  };
+  clientSdk: {
+    initialized: boolean;
+    hasActiveSession: boolean;
+    sessionEmail: string | null;
+  };
+}
+
+export async function runSupabaseDiagnostics(): Promise<SupabaseDiagnosticsReport> {
+  const res = await fetch('/api/supabase/diagnostics', { cache: 'no-store' });
+  if (!res.ok) {
+    throw new Error(`Diagnostics endpoint returned HTTP ${res.status}`);
+  }
+  const serverReport = (await res.json()) as Omit<SupabaseDiagnosticsReport, 'clientSdk'>;
+
+  const client = await ensureSupabaseClient();
+  let hasActiveSession = false;
+  let sessionEmail: string | null = null;
+  if (client) {
+    try {
+      const { data } = await client.auth.getSession();
+      hasActiveSession = Boolean(data.session?.user);
+      sessionEmail = data.session?.user?.email ?? null;
+    } catch {
+      hasActiveSession = false;
+    }
+  }
+
+  return {
+    ...serverReport,
+    clientSdk: {
+      initialized: Boolean(client),
+      hasActiveSession,
+      sessionEmail,
+    },
+  };
+}

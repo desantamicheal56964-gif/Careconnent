@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Columns2,
   Contrast,
+  Database,
   HelpCircle,
   LogIn,
   Menu,
@@ -26,6 +27,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useOperations } from '../../context/OperationsContext';
 import { t } from '../../lib/i18n';
 import type { Language, OpsNotification, UserRole } from '../../types';
+import { SupabaseDiagnosticsModal } from '../auth/SupabaseDiagnosticsWidget';
 
 const ROLE_BUTTONS: Array<{
   id: UserRole;
@@ -62,6 +64,7 @@ export function Navbar() {
   const {
     user,
     profile,
+    supabaseReady,
     openAuthModal,
   } = useAuth();
 
@@ -83,6 +86,7 @@ export function Navbar() {
   const [a11yOpen, setA11yOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifTab, setNotifTab] = useState<'alerts' | 'sms'>('alerts');
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
 
   const actionReqCount = state.appointments.filter((a) => a.status === 'Action Required').length;
   const upcomingCount = state.appointments.filter(
@@ -434,6 +438,25 @@ export function Navbar() {
                     <span>Senior-Friendly Mode</span>
                     <span className="font-semibold text-care">{seniorMode ? 'ON' : 'OFF'}</span>
                   </button>
+                  <hr className="border-borderSoft my-1" />
+                  <div className="text-[11px] font-bold text-muted uppercase tracking-wide px-1">
+                    System &amp; Storage
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setA11yOpen(false);
+                      setDiagnosticsOpen(true);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-pageAlt text-xs cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Database className="w-3.5 h-3.5 text-info" /> Supabase Status
+                    </span>
+                    <span className={`font-semibold ${supabaseReady ? 'text-care' : 'text-warning'}`}>
+                      {supabaseReady ? 'READY' : 'TEST'}
+                    </span>
+                  </button>
                 </div>
               )}
             </div>
@@ -597,6 +620,10 @@ export function Navbar() {
           </div>
         </div>
       </div>
+      <SupabaseDiagnosticsModal
+        open={diagnosticsOpen}
+        onClose={() => setDiagnosticsOpen(false)}
+      />
     </header>
   );
 }

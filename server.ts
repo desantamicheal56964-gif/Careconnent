@@ -28,15 +28,33 @@ function getMapsApiKey(): string {
   return process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '';
 }
 
+function resolveSupabaseEnv() {
+  dotenv.config();
+
+  const urlCandidates: Array<{ name: string; value: string | undefined }> = [
+    { name: 'VITE_SUPABASE_URL', value: process.env.VITE_SUPABASE_URL },
+    { name: 'SUPABASE_URL', value: process.env.SUPABASE_URL },
+  ];
+  const keyCandidates: Array<{ name: string; value: string | undefined }> = [
+    { name: 'VITE_SUPABASE_PUBLISHABLE_KEY', value: process.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+    { name: 'VITE_SUPABASE_ANON_KEY', value: process.env.VITE_SUPABASE_ANON_KEY },
+    { name: 'SUPABASE_PUBLISHABLE_KEY', value: process.env.SUPABASE_PUBLISHABLE_KEY },
+    { name: 'SUPABASE_ANON_KEY', value: process.env.SUPABASE_ANON_KEY },
+  ];
+
+  const foundUrl = urlCandidates.find((c) => Boolean(c.value?.trim()));
+  const foundKey = keyCandidates.find((c) => Boolean(c.value?.trim()));
+
+  return {
+    url: foundUrl?.value?.trim() || '',
+    urlSource: foundUrl?.name || null,
+    publishableKey: foundKey?.value?.trim() || '',
+    keySource: foundKey?.name || null,
+  };
+}
+
 function getSupabasePublicConfig() {
-  const url = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
-  const publishableKey = (
-    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.VITE_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_PUBLISHABLE_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    ''
-  ).trim();
+  const { url, publishableKey } = resolveSupabaseEnv();
   return {
     configured: Boolean(url && publishableKey),
     url,
@@ -46,6 +64,276 @@ function getSupabasePublicConfig() {
 
 app.get('/api/supabase/config', (_req, res) => {
   res.json(getSupabasePublicConfig());
+});
+
+type TableProbeStatus = 'ready' | 'missing' | 'invalid_key' | 'error' | 'skipped';
+
+async function probeSupabaseTable(
+  baseUrl: string,
+  apiKey: string,
+  tableName: string
+): Promise<{ status: TableProbeStatus; httpStatus?: number; latencyMs: number; detail?: string }> {
+  const started = Date.now();
+  try {
+    const response = await fetch(`${baseUrl}/rest/v1/${tableName}?select=id&limit=1`, {
+      method: 'GET',
+      headers: {
+        apikey: apiKey,
+        Authorization: `Bearer ${apiKey}`,
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    const latencyMs = Date.now() - started;
+
+    if (response.ok) {
+      return { status: 'ready', httpStatus: response.status, latencyMs };
+    }
+
+    const bodyText = await response.text().catch(() => '');
+    let parsed: { code?: string; message?: string; hint?: string } | null = null;
+    try {
+      parsed = JSON.parse(bodyText) as { code?: string; message?: string; hint?: string };
+    } catch {
+      parsed = null;
+    }
+
+    const combined = `${parsed?.code || ''} ${parsed?.message || ''} ${bodyText}`.toLowerCase();
+
+    if (
+      response.status === 404 ||
+      parsed?.code === 'PGRST205' ||
+      parsed?.code === '42P01' ||
+      combined.includes('schema cache') ||
+      combined.includes('does not exist')
+    ) {
+      return {
+        status: 'missing',
+        httpStatus: response.status,
+        latencyMs,
+        detail: parsed?.message || `Table public.${tableName} not found`,
+      };
+    }
+
+    if (
+      response.status === 401 &&
+      (combined.includes('invalid api key') || combined.includes('invalid jwt') || combined.includes('jws'))
+    ) {
+      return {
+        status: 'invalid_key',
+        httpStatus: response.status,
+        latencyMs,
+        detail: parsed?.message || 'API key rejected by PostgREST',
+      };
+    }
+
+    // With RLS enabled and no user JWT, 401/403 permission-denied (without invalid key) means table exists and RLS is enforced
+    if (response.status === 401 || response.status === 403) {
+      return {
+        status: 'ready',
+        httpStatus: response.status,
+        latencyMs,
+        detail: 'Table reachable (RLS protected)',
+      };
+    }
+
+    return {
+      status: 'error',
+      httpStatus: response.status,
+      latencyMs,
+      detail: parsed?.message || `HTTP ${response.status}`,
+    };
+  } catch (err: unknown) {
+    return {
+      status: 'error',
+      latencyMs: Date.now() - started,
+      detail: err instanceof Error ? err.message : 'Network error',
+    };
+  }
+}
+
+app.get('/api/supabase/diagnostics', async (_req, res) => {
+  const checkedAt = new Date().toISOString();
+  const { url, urlSource, publishableKey, keySource } = resolveSupabaseEnv();
+
+  const keyFormat: 'publishable' | 'jwt-anon' | 'unknown' | 'missing' = !publishableKey
+    ? 'missing'
+    : publishableKey.startsWith('sb_publishable_')
+    ? 'publishable'
+    : publishableKey.startsWith('eyJ')
+    ? 'jwt-anon'
+    : 'unknown';
+
+  let urlHost: string | null = null;
+  let validUrl = false;
+  let cleanBaseUrl = '';
+
+  if (url) {
+    try {
+      const parsedUrl = new URL(url);
+      if (parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:') {
+        validUrl = true;
+        urlHost = parsedUrl.hostname;
+        cleanBaseUrl = url.replace(/\/+$/, '');
+      }
+    } catch {
+      validUrl = false;
+    }
+  }
+
+  const envSummary = {
+    urlConfigured: Boolean(url),
+    keyConfigured: Boolean(publishableKey),
+    urlSource,
+    keySource,
+    urlHost,
+    keyFormat,
+  };
+
+  if (!url || !publishableKey) {
+    return res.json({
+      checkedAt,
+      overallStatus: 'missing_env',
+      env: envSummary,
+      auth: {
+        status: 'skipped',
+        message: 'Skipped because Supabase environment variables are not configured on the server.',
+      },
+      database: {
+        status: 'skipped',
+        tables: { user_profiles: 'skipped', sign_in_records: 'skipped' },
+        message: 'Skipped until Supabase URL and API key are configured.',
+      },
+    });
+  }
+
+  if (!validUrl) {
+    return res.json({
+      checkedAt,
+      overallStatus: 'invalid_url',
+      env: envSummary,
+      auth: {
+        status: 'error',
+        message: 'Configured Supabase URL is not a valid http(s) URL.',
+      },
+      database: {
+        status: 'skipped',
+        tables: { user_profiles: 'skipped', sign_in_records: 'skipped' },
+        message: 'Skipped due to invalid Supabase URL.',
+      },
+    });
+  }
+
+  // 1. Verify API key & GoTrue Auth connectivity
+  const authStarted = Date.now();
+  let authResult: {
+    status: 'ok' | 'invalid_key' | 'error';
+    httpStatus?: number;
+    latencyMs: number;
+    message: string;
+  };
+
+  try {
+    const authRes = await fetch(`${cleanBaseUrl}/auth/v1/settings`, {
+      method: 'GET',
+      headers: {
+        apikey: publishableKey,
+        Authorization: `Bearer ${publishableKey}`,
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    const authLatencyMs = Date.now() - authStarted;
+
+    if (authRes.ok) {
+      authResult = {
+        status: 'ok',
+        httpStatus: authRes.status,
+        latencyMs: authLatencyMs,
+        message: 'Supabase Auth endpoint reachable and API key verified.',
+      };
+    } else if (authRes.status === 401 || authRes.status === 403) {
+      authResult = {
+        status: 'invalid_key',
+        httpStatus: authRes.status,
+        latencyMs: authLatencyMs,
+        message: `Supabase rejected the configured API key (HTTP ${authRes.status}).`,
+      };
+    } else {
+      authResult = {
+        status: 'error',
+        httpStatus: authRes.status,
+        latencyMs: authLatencyMs,
+        message: `Auth endpoint returned HTTP ${authRes.status}.`,
+      };
+    }
+  } catch (err: unknown) {
+    authResult = {
+      status: 'error',
+      latencyMs: Date.now() - authStarted,
+      message: err instanceof Error ? `Auth connection failed: ${err.message}` : 'Auth connection failed.',
+    };
+  }
+
+  // 2. Probe PostgREST database tables
+  const [profilesProbe, recordsProbe] = await Promise.all([
+    probeSupabaseTable(cleanBaseUrl, publishableKey, 'user_profiles'),
+    probeSupabaseTable(cleanBaseUrl, publishableKey, 'sign_in_records'),
+  ]);
+
+  const dbLatencyMs = Math.max(profilesProbe.latencyMs, recordsProbe.latencyMs);
+  const anyInvalidKey =
+    authResult.status === 'invalid_key' ||
+    profilesProbe.status === 'invalid_key' ||
+    recordsProbe.status === 'invalid_key';
+  const anyMissingTable = profilesProbe.status === 'missing' || recordsProbe.status === 'missing';
+  const allReady = profilesProbe.status === 'ready' && recordsProbe.status === 'ready';
+
+  let databaseStatus: 'ready' | 'missing_tables' | 'invalid_key' | 'error';
+  let databaseMessage: string;
+
+  if (anyInvalidKey) {
+    databaseStatus = 'invalid_key';
+    databaseMessage = 'Database rejected the API key. Verify your Publishable/Anon key.';
+  } else if (anyMissingTable) {
+    databaseStatus = 'missing_tables';
+    databaseMessage = 'Connected to Supabase, but required schema tables are missing. Run the SQL setup script.';
+  } else if (allReady) {
+    databaseStatus = 'ready';
+    databaseMessage = 'Both user_profiles and sign_in_records tables are reachable.';
+  } else {
+    databaseStatus = 'error';
+    databaseMessage = profilesProbe.detail || recordsProbe.detail || 'Unable to verify database tables.';
+  }
+
+  let overallStatus: 'connected' | 'missing_env' | 'invalid_url' | 'invalid_key' | 'missing_tables' | 'unreachable';
+  if (anyInvalidKey) {
+    overallStatus = 'invalid_key';
+  } else if (authResult.status === 'error' && databaseStatus === 'error') {
+    overallStatus = 'unreachable';
+  } else if (anyMissingTable) {
+    overallStatus = 'missing_tables';
+  } else if (authResult.status === 'ok' && databaseStatus === 'ready') {
+    overallStatus = 'connected';
+  } else {
+    overallStatus = 'unreachable';
+  }
+
+  return res.json({
+    checkedAt,
+    overallStatus,
+    env: envSummary,
+    auth: authResult,
+    database: {
+      status: databaseStatus,
+      latencyMs: dbLatencyMs,
+      tables: {
+        user_profiles: profilesProbe.status,
+        sign_in_records: recordsProbe.status,
+      },
+      message: databaseMessage,
+    },
+  });
 });
 
 const FIXED_SPECIALTIES = [

@@ -1,6 +1,7 @@
 import { PhoneCall, HelpCircle, Info } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { t } from '../../lib/i18n';
+import { FooterSupabaseDiagnostics } from '../auth/SupabaseDiagnosticsWidget';
 
 export function Footer() {
   const { language, navigate, setAboutModalOpen, setMapsHelpOpen } = useApp();
@@ -56,6 +57,8 @@ export function Footer() {
           </div>
         </div>
       </div>
+
+      <FooterSupabaseDiagnostics />
     </footer>
   );
 }
